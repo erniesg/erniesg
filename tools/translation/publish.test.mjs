@@ -160,7 +160,7 @@ describe('translation publish bridge', () => {
       await execFile('bash', ['-n', scriptPath])
       const invocation = trustedVmSshInvocation(reviewedCommit)
       expect(invocation.slice(0, -1)).toEqual([
-        '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes',
+        '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'PreferredAuthentications=publickey',
         '-l', 'erniesg-translator', 'erniesg-ai-vm',
       ])
       expect(invocation.at(-1)).toMatch(/^bash -c /)

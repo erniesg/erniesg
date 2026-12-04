@@ -585,7 +585,8 @@ tar -czf - -C "$workdir/output" .`
 }
 export function trustedVmSshInvocation(reviewedCommit) {
   const code = Buffer.from(createTrustedVmPublishScript(reviewedCommit)).toString('base64')
-  return ['-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-l', TRUSTED_VM_USER, TRUSTED_VM_ALIAS,
+  return ['-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'PreferredAuthentications=publickey',
+    '-l', TRUSTED_VM_USER, TRUSTED_VM_ALIAS,
     `bash -c "$(printf %s ${code} | base64 --decode)"`]
 }
 function run(command, args, options) {

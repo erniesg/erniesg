@@ -7,7 +7,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { pipeline } from 'node:stream/promises'
 import fg from 'fast-glob'
-import matter from 'gray-matter'
+import { parseFrontmatter } from './frontmatter.mjs'
 import { canWriteExistingTarget, getManifestTarget, isProtectedPath, sha256 } from './content.mjs'
 import { extractPageCatalog } from './pages.mjs'
 import {
@@ -419,7 +419,7 @@ async function checkSidecar(
   outputManifest,
 ) {
   const raw = (await regularFile(outputRoot, file)).toString('utf8')
-  const data = matter(raw).data ?? {}
+  const data = parseFrontmatter(raw).data ?? {}
   const family = path.relative('src/content/blog', path.dirname(file)).split(path.sep).join('/')
   const locale = path.basename(file, '.mdx')
   const target = outputManifest.families?.[family]?.targets?.[locale]
@@ -427,7 +427,7 @@ async function checkSidecar(
   const sourceRaw = await fs
     .readFile(path.join(stage.path, source), 'utf8')
     .catch(() => null)
-  const sourceLocale = sourceRaw ? (matter(sourceRaw).data?.lang ?? 'en') : null
+  const sourceLocale = sourceRaw ? (parseFrontmatter(sourceRaw).data?.lang ?? 'en') : null
   if (
     data.lang !== locale ||
     data.translationStatus !== 'machine' ||
@@ -458,7 +458,7 @@ async function checkSidecar(
     !canWriteExistingTarget({
       filePath: file,
       config,
-      frontmatter: matter(old).data ?? {},
+      frontmatter: parseFrontmatter(old).data ?? {},
       manifestTarget: oldTarget,
       currentText: old,
     })

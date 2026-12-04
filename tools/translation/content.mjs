@@ -2,7 +2,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import fg from 'fast-glob'
-import matter from 'gray-matter'
+import { parseFrontmatter, stringifyFrontmatter } from './frontmatter.mjs'
 
 export const BLOG_ROOT = 'src/content/blog'
 export const CONFIG_PATH = '.translation/config.json'
@@ -52,7 +52,7 @@ export async function saveManifest(manifest) {
 
 export async function readMdxFile(filePath) {
   const raw = await fs.readFile(filePath, 'utf8')
-  const parsed = matter(raw)
+  const parsed = parseFrontmatter(raw)
   return {
     filePath,
     raw,
@@ -195,9 +195,9 @@ export async function listTargetSidecars(locales = ['en', 'zh', 'ko', 'ja']) {
 }
 
 export function stringifyMdxWithFrontmatter(raw, updates) {
-  const parsed = matter(raw)
+  const parsed = parseFrontmatter(raw)
   const data = { ...(parsed.data ?? {}), ...updates }
-  return matter.stringify(parsed.content, data)
+  return stringifyFrontmatter(parsed.content, data)
 }
 
 export function setFrontmatterFields(raw, updates) {

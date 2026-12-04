@@ -4,7 +4,7 @@ import crypto from 'node:crypto'
 import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import fg from 'fast-glob'
-import matter from 'gray-matter'
+import { parseFrontmatter } from './frontmatter.mjs'
 import { canWriteExistingTarget, getManifestTarget } from './content.mjs'
 
 const digest = (bytes) =>
@@ -60,7 +60,7 @@ export async function snapshotPublishInputs(root) {
         canWriteExistingTarget({
           filePath: file,
           config,
-          frontmatter: matter(text).data,
+          frontmatter: parseFrontmatter(text).data,
           manifestTarget: getManifestTarget(manifest, file),
           currentText: text,
         }),

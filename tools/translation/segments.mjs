@@ -1,4 +1,4 @@
-import matter from 'gray-matter'
+import { parseFrontmatter } from './frontmatter.mjs'
 import { assertLockedRegionsPreserved as assertLocked } from './locked-regions.mjs'
 
 const TRANSLATABLE_FRONTMATTER_KEYS = new Set(['title', 'description'])
@@ -47,7 +47,7 @@ function frontmatterRange(raw, key) {
       cursor = lineEnd + 1
     }
   }
-  const value = matter(raw).data?.[key]
+  const value = parseFrontmatter(raw).data?.[key]
   if (typeof value !== 'string') return null
   return { start: scalarStart, end: scalarEnd, value }
 }
@@ -206,7 +206,7 @@ export function extractSegments(raw) {
     }
   } else {
     try {
-      const parsed = matter(raw)
+      const parsed = parseFrontmatter(raw)
       for (const key of TRANSLATABLE_FRONTMATTER_KEYS) {
         if (typeof parsed.data?.[key] === 'string') {
           addSegment(segments, `frontmatter-${key}`, parsed.data[key], 0, 0, {

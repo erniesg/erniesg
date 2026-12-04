@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import matter from 'gray-matter'
+import { parseFrontmatter } from './frontmatter.mjs'
 import { loadConfig, parseArgs } from './content.mjs'
 
 const OUTPUT_PATH = '.translation/style-corpus/zh-human.md'
@@ -19,7 +19,7 @@ export async function buildChineseStyleCorpus({
   for (const legacyDir of config.protectedLegacyDirs ?? []) {
     const sourcePath = `${legacyDir}/index.mdx`
     const raw = await fs.readFile(sourcePath, 'utf8')
-    const parsed = matter(raw)
+    const parsed = parseFrontmatter(raw)
     sections.push(`## ${parsed.data.title ?? legacyDir}`)
     if (parsed.data.description) {
       sections.push('', `Description: ${parsed.data.description}`)

@@ -179,9 +179,17 @@ describe('translation publish bridge', () => {
     expect(hashes['tools/translation/trusted-runner.py']).toMatch(/^[0-9a-f]{64}$/)
     expect(hashes['tools/translation/publisher-posix.py']).toMatch(/^[0-9a-f]{64}$/)
     expect(hashes['tools/translation/sync.mjs']).toMatch(/^[0-9a-f]{64}$/)
-    expect(createTrustedVmPublishScript()).toContain(
-      'verify --expected-hashes "$expected_hashes"',
-    )
+    const script = createTrustedVmPublishScript()
+    expect(script).toContain('verify --expected-hashes "$expected_hashes"')
+    expect(script).toContain(hashes['tools/translation/trusted-runner.py'])
+    expect(script).toContain('for directory in / /opt /opt/erniesg-translation-publisher')
+    expect(script.indexOf('/usr/bin/sha256sum --check')).toBeLessThan(script.indexOf('/usr/bin/python3 -I'))
+  })
+
+  it('refuses installation unless independent source hashes are supplied', async () => {
+    await expect(execFile('python3', ['-I', 'tools/translation/trusted-runner.py',
+      'install', '--source', '.', '--commit', 'a'.repeat(40),
+    ])).rejects.toThrow('independent hashes')
   })
 
   it('stages only the bounded translation inputs and HTML build output', async () => {

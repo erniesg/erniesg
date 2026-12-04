@@ -60,30 +60,45 @@ def verify(root=ROOT, expected_hashes=None):
     return manifest['reviewedCommit']
 
 
-def install(source, commit):
+def copy_reviewed_source(source, staging, commit, expected_hashes):
+    for parent in reversed([source, *source.parents]):
+        secure(parent, directory=True)
+    secure(source / 'source-manifest.json')
+    expected_manifest = {'reviewedCommit': commit, 'files': expected_hashes}
+    if json.loads((source / 'source-manifest.json').read_text()) != expected_manifest:
+        raise ValueError('Bundle manifest differs from the independently reviewed inventory')
+    for relative, expected_hash in expected_hashes.items():
+        source_file = source / relative
+        for parent in source_file.parents:
+            if parent == source:
+                break
+            secure(parent, directory=True)
+        secure(source_file)
+        data = source_file.read_bytes()
+        if hashlib.sha256(data).hexdigest() != expected_hash:
+            raise ValueError('Reviewed source bundle changed before installation')
+        target = staging / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+    (staging / 'source-manifest.json').write_text(json.dumps(expected_manifest) + '\n')
+
+
+def install(source, commit, expected_hashes):
     if os.geteuid() != 0:
         raise ValueError('Only a root administrator can install the reviewed runner')
     if not re.fullmatch(r'[0-9a-f]{40}', commit):
         raise ValueError('Provide the immutable reviewed commit SHA')
-    if ROOT.exists():
-        if verify() != commit:
+    for component in reversed(ROOT.parent.parents):
+        secure(component, directory=True)
+    ROOT.parent.mkdir(exist_ok=True)
+    secure(ROOT.parent, directory=True)
+    if ROOT.exists() or ROOT.is_symlink():
+        if verify(expected_hashes=expected_hashes) != commit:
             raise ValueError('An immutable runner already exists; use a new version')
         return
-    source_manifest = json.loads((source / 'source-manifest.json').read_text())
-    actual = inventory(source)
-    actual.pop('source-manifest.json', None)
-    if actual != source_manifest['files'] or source_manifest['reviewedCommit'] != commit:
-        raise ValueError('Reviewed source bundle changed before installation')
-    ROOT.parent.mkdir(parents=True, exist_ok=True)
     staging = pathlib.Path(tempfile.mkdtemp(prefix='.install-', dir=ROOT.parent))
     try:
-        for relative in source_manifest['files']:
-            if pathlib.PurePosixPath(relative).is_absolute() or '..' in pathlib.PurePosixPath(relative).parts:
-                raise ValueError('Unsafe source bundle path')
-            target = staging / relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(source / relative, target)
-        shutil.copyfile(source / 'source-manifest.json', staging / 'source-manifest.json')
+        copy_reviewed_source(source, staging, commit, expected_hashes)
         # Public, version-pinned dependencies. No package lifecycle code runs.
         subprocess.run([
             '/usr/bin/node', '/usr/lib/node_modules/npm/bin/npm-cli.js', 'ci',
@@ -101,8 +116,9 @@ def install(source, commit):
         manifest = {'version': 1, 'reviewedCommit': commit, 'files': inventory(staging)}
         (staging / 'manifest.json').write_text(json.dumps(manifest, sort_keys=True) + '\n')
         os.chmod(staging / 'manifest.json', 0o644)
+        if verify(staging, expected_hashes) != commit:
+            raise ValueError('Staging tree does not match approved runner revision')
         os.rename(staging, ROOT)
-        verify()
     finally:
         if staging.exists():
             shutil.rmtree(staging)
@@ -115,21 +131,21 @@ def main():
     parser.add_argument('--commit')
     parser.add_argument('--expected-hashes')
     args = parser.parse_args()
-    if args.command == 'install':
-        if not args.source or not args.commit:
-            raise ValueError('Install requires an approved source bundle and commit')
-        install(args.source.resolve(), args.commit)
     expected_hashes = None
     if args.expected_hashes:
         expected_hashes = json.loads(base64.b64decode(args.expected_hashes, validate=True))
         if not isinstance(expected_hashes, dict) or not expected_hashes or any(
             not isinstance(name, str) or not isinstance(value, str)
             or not re.fullmatch(r'[0-9a-f]{64}', value)
-            or pathlib.PurePosixPath(name).is_absolute()
-            or '..' in pathlib.PurePosixPath(name).parts
+            or any(not part or part in ('.', '..') for part in name.split('/'))
+            or name in ('manifest.json', 'source-manifest.json')
             for name, value in expected_hashes.items()
         ):
             raise ValueError('Invalid reviewed runner source hashes')
+    if args.command == 'install':
+        if not args.source or not args.commit or not expected_hashes:
+            raise ValueError('Install requires an approved source bundle, commit, and independent hashes')
+        install(args.source.absolute(), args.commit, expected_hashes)
     print('Verified pinned translation runner:', verify(expected_hashes=expected_hashes))
 
 

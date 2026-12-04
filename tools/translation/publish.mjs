@@ -519,21 +519,28 @@ export async function validateReturnedPublishArtifacts({ stage, outputRoot }) {
 }
 export function createTrustedVmPublishScript() {
   const runner = VM_RUNNER_ROOT
-  const expectedHashes = Buffer.from(
-    JSON.stringify(trustedRunnerExpectedHashes()),
-  ).toString('base64')
+  const hashes = trustedRunnerExpectedHashes()
+  const expectedHashes = Buffer.from(JSON.stringify(hashes)).toString('base64')
+  const verifierHash = hashes['tools/translation/trusted-runner.py']
   return `set -euo pipefail
 PATH=/usr/bin:/bin
 export PATH
 unset NODE_OPTIONS NODE_PATH PYTHONPATH PYTHONHOME BASH_ENV ENV
 runner="${runner}"
 expected_hashes="${expectedHashes}"
-for component in "$runner" "$runner/trusted-runner.py" "$runner/publish-output.mjs" "$runner/sync.mjs" "$runner/check-quality.mjs" "$runner/revise.mjs" "$runner/pages.mjs" "$runner/publish-merge-pages.mjs"; do
+[ "$(/usr/bin/id -u)" != 0 ] || { echo 'Translation publishing must not run as root' >&2; exit 1; }
+check_runner_path() {
+  local component="$1" expected_kind="$2" mode
   [ ! -L "$component" ] || { echo "Untrusted runner link: $component" >&2; exit 1; }
-  [ "$(/usr/bin/stat -c '%U' "$component")" = root ] || { echo "Untrusted runner owner: $component" >&2; exit 1; }
+  [ "$(/usr/bin/stat -c '%u' "$component")" = 0 ] || { echo "Untrusted runner owner: $component" >&2; exit 1; }
   mode="$(/usr/bin/stat -c '%a' "$component")"; (( (8#$mode & 18) == 0 )) || { echo "Writable runner component: $component" >&2; exit 1; }
-  kind="$(/usr/bin/stat -c '%F' "$component")"; if [ "$component" = "$runner" ]; then [ "$kind" = directory ] || exit 1; else [ "$kind" = 'regular file' ] || exit 1; fi
+  [ "$(/usr/bin/stat -c '%F' "$component")" = "$expected_kind" ] || exit 1
+}
+for directory in / /opt /opt/erniesg-translation-publisher /opt/erniesg-translation-publisher/${VM_RUNNER_VERSION} "/opt/erniesg-translation-publisher/${VM_RUNNER_VERSION}/tools" "$runner"; do
+  check_runner_path "$directory" directory
 done
+check_runner_path "$runner/trusted-runner.py" 'regular file'
+printf '%s  %s\\n' '${verifierHash}' "$runner/trusted-runner.py" | /usr/bin/sha256sum --check --status -
 /usr/bin/python3 -I "$runner/trusted-runner.py" verify --expected-hashes "$expected_hashes" >&2
 workdir="$(mktemp -d /tmp/erniesg-localization-XXXXXX)"; trap 'rm -rf "$workdir"' EXIT
 mkdir -p "$workdir/input" "$workdir/output"; tar -xzf - -C "$workdir/input"; cd "$workdir/input"

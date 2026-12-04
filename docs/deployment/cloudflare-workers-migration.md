@@ -99,14 +99,14 @@ Run these before a deployment from new repository changes:
 
 ```bash
 npm run translate:audit
-npm run translate:check -- --strict-publish
+npm run translate:check
 npm run translate:test
 npm run i18n:check
 npm run content:check
 git diff --check
 ```
 
-Astro hints and Browserslist notices are warnings. Translation, content, build, deployment verification, and diff failures are blockers.
+The production deploy command checks committed content without invoking a translation provider. Missing native-review receipts are warnings on this path; mechanical translation errors, build failures, and deployment verification failures still block. To generate or revise translations before committing, use the separate trusted `npm run content:publish` workflow, which still enforces strict native review.
 
 ## Preserved temporary fallback
 

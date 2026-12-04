@@ -22,6 +22,7 @@ import type { AstroIntegration } from 'astro'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import rehypeBlockIds from './src/lib/rehype-block-ids'
+import rehypeBlogPunctuation from './src/lib/rehype-blog-punctuation'
 import { includeInSitemap, papersListing } from './src/lib/papers-listing'
 import { astroMode, papersListingEnv } from './src/lib/papers-listing-env'
 import {
@@ -229,8 +230,9 @@ export default defineConfig({
             ],
           },
         ],
-        // Last, so it sees the final block structure every plugin above made.
+        // Preserve existing heading IDs and annotation anchors across typography changes.
         rehypeBlockIds,
+        rehypeBlogPunctuation,
       ],
       remarkPlugins: [remarkToc, remarkMath, remarkEmoji],
     }),

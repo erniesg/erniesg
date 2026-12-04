@@ -13,4 +13,6 @@ Reject a translation when it:
 - weakens titles or descriptions into generic SEO text
 - uses culturally wrong terminology for names, places, publications, idioms, or technical concepts
 
+The site normalizes common punctuation and spacing when it renders Chinese, Japanese, and Korean blog posts. This is not a substitute for using native punctuation in the translation itself. It does not rewrite translation files or update their review status.
+
 For Chinese, compare against the protected legacy Chinese posts before approving. For Korean and Japanese, require native technical essay register and reviewer notes explaining why the prose passes. Any reviewer pass must include one short explanation of why the output is not a direct translation.

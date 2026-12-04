@@ -1,6 +1,7 @@
 import { glob } from 'astro/loaders'
 import { defineCollection } from 'astro:content'
 import { z } from 'astro/zod'
+import { localizeBlogPunctuation } from './lib/blog-punctuation'
 
 const blog = defineCollection({
   loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/blog' }),
@@ -36,7 +37,12 @@ const blog = defineCollection({
         .enum(['codex', 'claude-sonnet', 'human', 'imported-legacy'])
         .optional(),
       draft: z.boolean().optional(),
-    }),
+    }).transform((post) => ({
+      ...post,
+      title: localizeBlogPunctuation(post.title, post.lang),
+      description: localizeBlogPunctuation(post.description, post.lang),
+      imageAlt: post.imageAlt && localizeBlogPunctuation(post.imageAlt, post.lang),
+    })),
 })
 
 const authors = defineCollection({

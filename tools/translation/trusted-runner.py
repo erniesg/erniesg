@@ -16,6 +16,16 @@ import subprocess
 import tempfile
 
 ROOT = pathlib.Path('/opt/erniesg-translation-publisher/v1')
+SOURCE_FILES = {'package.json', 'package-lock.json'} | {
+    f'tools/translation/{name}' for name in '''
+    audit.mjs check-quality.mjs classify.mjs codex-cli.mjs content.mjs
+    finalize.mjs frontmatter.mjs generate.mjs locked-regions.mjs mark-edited.mjs
+    pages-sitemap.mjs pages.mjs prompts.mjs providers.mjs publish-merge-pages.mjs
+    publish-output.mjs publish.mjs publisher-posix.py publisher-transaction.mjs
+    reconcile-legacy.mjs repair.mjs research.mjs revise.mjs run-publish.mjs
+    segments.mjs style-corpus.mjs sync.mjs trusted-runner.py
+    '''.split()
+}
 
 
 def digest(path):
@@ -35,13 +45,15 @@ def inventory(root):
             for path in sorted(root.rglob('*')) if path.is_file()}
 
 
-def verify(root=ROOT, expected_hashes=None):
+def verify(root=ROOT, expected_hashes=None, expected_commit=None):
     for component in reversed([root, *root.parents]):
         secure(component, directory=True)
     secure(root / 'manifest.json')
     manifest = json.loads((root / 'manifest.json').read_text())
     if manifest.get('version') != 1 or not re.fullmatch(r'[0-9a-f]{40}', manifest.get('reviewedCommit', '')):
         raise ValueError('Invalid runner release identity')
+    if expected_commit is not None and manifest['reviewedCommit'] != expected_commit:
+        raise ValueError('Installed runner does not match the approved commit')
     expected = manifest['files']
     for entry in root.rglob('*'):
         secure(entry, directory=entry.is_dir())
@@ -86,15 +98,14 @@ def copy_reviewed_source(source, staging, commit, expected_hashes):
 def install(source, commit, expected_hashes):
     if os.geteuid() != 0:
         raise ValueError('Only a root administrator can install the reviewed runner')
-    if not re.fullmatch(r'[0-9a-f]{40}', commit):
-        raise ValueError('Provide the immutable reviewed commit SHA')
+    if set(expected_hashes) != SOURCE_FILES:
+        raise ValueError('Independent inventory must name the complete reviewed runner')
     for component in reversed(ROOT.parent.parents):
         secure(component, directory=True)
     ROOT.parent.mkdir(exist_ok=True)
     secure(ROOT.parent, directory=True)
     if ROOT.exists() or ROOT.is_symlink():
-        if verify(expected_hashes=expected_hashes) != commit:
-            raise ValueError('An immutable runner already exists; use a new version')
+        verify(expected_hashes=expected_hashes, expected_commit=commit)
         return
     staging = pathlib.Path(tempfile.mkdtemp(prefix='.install-', dir=ROOT.parent))
     try:
@@ -116,8 +127,7 @@ def install(source, commit, expected_hashes):
         manifest = {'version': 1, 'reviewedCommit': commit, 'files': inventory(staging)}
         (staging / 'manifest.json').write_text(json.dumps(manifest, sort_keys=True) + '\n')
         os.chmod(staging / 'manifest.json', 0o644)
-        if verify(staging, expected_hashes) != commit:
-            raise ValueError('Staging tree does not match approved runner revision')
+        verify(staging, expected_hashes, commit)
         os.rename(staging, ROOT)
     finally:
         if staging.exists():
@@ -142,11 +152,15 @@ def main():
             for name, value in expected_hashes.items()
         ):
             raise ValueError('Invalid reviewed runner source hashes')
+    if args.commit and not re.fullmatch(r'[0-9a-f]{40}', args.commit):
+        raise ValueError('Provide the immutable reviewed commit SHA')
     if args.command == 'install':
         if not args.source or not args.commit or not expected_hashes:
             raise ValueError('Install requires an approved source bundle, commit, and independent hashes')
         install(args.source.absolute(), args.commit, expected_hashes)
-    print('Verified pinned translation runner:', verify(expected_hashes=expected_hashes))
+    if expected_hashes and (not args.commit or set(expected_hashes) != SOURCE_FILES):
+        raise ValueError('Verification requires the approved commit and complete source inventory')
+    print('Verified pinned translation runner:', verify(expected_hashes=expected_hashes, expected_commit=args.commit))
 
 
 if __name__ == '__main__':

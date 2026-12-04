@@ -26,6 +26,7 @@ import { sha256 } from './content.mjs'
 import { extractPageCatalog } from './pages.mjs'
 
 const execFile = promisify(execFileCallback)
+const reviewedCommit = 'a'.repeat(40)
 
 async function fixture() {
   const root = await mkdtemp(path.join(os.tmpdir(), 'translation-publish-'))
@@ -148,7 +149,7 @@ describe('translation publish bridge', () => {
   })
 
   it('builds a shell-valid VM command whose archive stream remains on standard input', async () => {
-    const script = createTrustedVmPublishScript()
+    const script = createTrustedVmPublishScript(reviewedCommit)
     const root = await mkdtemp(
       path.join(os.tmpdir(), 'translation-publish-shell-'),
     )
@@ -156,7 +157,7 @@ describe('translation publish bridge', () => {
       const scriptPath = path.join(root, 'publish.sh')
       await writeFile(scriptPath, script)
       await execFile('bash', ['-n', scriptPath])
-      const invocation = trustedVmSshInvocation()
+      const invocation = trustedVmSshInvocation(reviewedCommit)
       expect(invocation[0]).toBe('erniesg-ai-vm')
       expect(invocation).toHaveLength(2)
       expect(invocation[1]).toMatch(/^bash -c /)
@@ -179,11 +180,19 @@ describe('translation publish bridge', () => {
     expect(hashes['tools/translation/trusted-runner.py']).toMatch(/^[0-9a-f]{64}$/)
     expect(hashes['tools/translation/publisher-posix.py']).toMatch(/^[0-9a-f]{64}$/)
     expect(hashes['tools/translation/sync.mjs']).toMatch(/^[0-9a-f]{64}$/)
-    const script = createTrustedVmPublishScript()
-    expect(script).toContain('verify --expected-hashes "$expected_hashes"')
+    expect(() => createTrustedVmPublishScript()).toThrow('approved runner revision')
+    const script = createTrustedVmPublishScript(reviewedCommit)
+    expect(script).toContain(`verify --expected-hashes "$expected_hashes" --commit '${reviewedCommit}'`)
     expect(script).toContain(hashes['tools/translation/trusted-runner.py'])
     expect(script).toContain('for directory in / /opt /opt/erniesg-translation-publisher')
     expect(script.indexOf('/usr/bin/sha256sum --check')).toBeLessThan(script.indexOf('/usr/bin/python3 -I'))
+  })
+
+  it('keeps the mandatory installer inventory aligned with the publisher', async () => {
+    const { stdout } = await execFile('python3', ['-I', '-c',
+      'import json,runpy; print(json.dumps(sorted(runpy.run_path("tools/translation/trusted-runner.py")["SOURCE_FILES"])))',
+    ])
+    expect(JSON.parse(stdout)).toEqual(Object.keys(trustedRunnerExpectedHashes()).sort())
   })
 
   it('refuses installation unless independent source hashes are supplied', async () => {
@@ -245,10 +254,10 @@ describe('translation publish bridge', () => {
           'utf8',
         ),
       ).rejects.toMatchObject({ code: 'ENOENT' })
-      expect(createTrustedVmPublishScript()).toContain(
+      expect(createTrustedVmPublishScript(reviewedCommit)).toContain(
         '/opt/erniesg-translation-publisher/',
       )
-      expect(createTrustedVmPublishScript()).not.toContain(
+      expect(createTrustedVmPublishScript(reviewedCommit)).not.toContain(
         'node tools/translation/sync.mjs',
       )
     } finally {

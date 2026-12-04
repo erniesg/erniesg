@@ -517,7 +517,9 @@ export async function validateReturnedPublishArtifacts({ stage, outputRoot }) {
   assertPageCatalogMachineMetadata(inputPages, pages, currentPages)
   return { files: list, hashes: await hashes(outputRoot, list) }
 }
-export function createTrustedVmPublishScript() {
+export function createTrustedVmPublishScript(reviewedCommit) {
+  if (!/^[0-9a-f]{40}$/u.test(reviewedCommit ?? ''))
+    throw new Error('Set TRANSLATION_PUBLISHER_REVIEWED_COMMIT to the approved runner revision')
   const runner = VM_RUNNER_ROOT
   const hashes = trustedRunnerExpectedHashes()
   const expectedHashes = Buffer.from(JSON.stringify(hashes)).toString('base64')
@@ -541,7 +543,7 @@ for directory in / /opt /opt/erniesg-translation-publisher /opt/erniesg-translat
 done
 check_runner_path "$runner/trusted-runner.py" 'regular file'
 printf '%s  %s\\n' '${verifierHash}' "$runner/trusted-runner.py" | /usr/bin/sha256sum --check --status -
-/usr/bin/python3 -I "$runner/trusted-runner.py" verify --expected-hashes "$expected_hashes" >&2
+/usr/bin/python3 -I "$runner/trusted-runner.py" verify --expected-hashes "$expected_hashes" --commit '${reviewedCommit}' >&2
 workdir="$(mktemp -d /tmp/erniesg-localization-XXXXXX)"; trap 'rm -rf "$workdir"' EXIT
 mkdir -p "$workdir/input" "$workdir/output"; tar -xzf - -C "$workdir/input"; cd "$workdir/input"
 node "$runner/publish-output.mjs" snapshot --root "$workdir/input" --snapshot "$workdir/snapshot.json" >&2
@@ -560,8 +562,8 @@ node "$runner/pages.mjs" check --dist dist --catalog .translation/pages.json >&2
 node "$runner/publish-output.mjs" export --root "$workdir/input" --snapshot "$workdir/snapshot.json" --output "$workdir/output" >&2
 tar -czf - -C "$workdir/output" .`
 }
-export function trustedVmSshInvocation() {
-  const code = Buffer.from(createTrustedVmPublishScript()).toString('base64')
+export function trustedVmSshInvocation(reviewedCommit) {
+  const code = Buffer.from(createTrustedVmPublishScript(reviewedCommit)).toString('base64')
   return [TRUSTED_VM_ALIAS, `bash -c "$(printf %s ${code} | base64 --decode)"`]
 }
 function run(command, args, options) {
@@ -586,6 +588,7 @@ export async function runTrustedVmPublish({
       `Translation publishing requires trusted VM alias ${TRUSTED_VM_ALIAS}.`,
     )
   await assertTree(stage.path, stage.hashes, 'Publish stage')
+  const sshArgs = trustedVmSshInvocation(process.env.TRANSLATION_PUBLISHER_REVIEWED_COMMIT)
   const list = `${archivePath}.files`
   await fs.writeFile(list, `${stage.files.join('\0')}\0`, {
     flag: 'wx',
@@ -596,7 +599,7 @@ export async function runTrustedVmPublish({
     ['-czf', '-', '-C', stage.path, '--null', '--files-from', list],
     { stdio: ['ignore', 'pipe', 'inherit'] },
   )
-  const ssh = run('ssh', trustedVmSshInvocation(), {
+  const ssh = run('ssh', sshArgs, {
     stdio: ['pipe', 'pipe', 'inherit'],
   })
   const output = createWriteStream(archivePath, { flags: 'wx', mode: 0o600 })

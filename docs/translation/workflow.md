@@ -21,7 +21,16 @@ rejects any other host. The bundle contains only translation inputs:
 It never stages executable project code, `.env`, `.git`, `node_modules`,
 Cloudflare configuration, or publisher credentials. The VM runs the reviewed,
 pinned publisher runtime installed under `/opt/erniesg-translation-publisher/`;
-the bridge does not create, copy, or print credentials.
+the bridge does not create, copy, or print credentials. Set
+`TRANSLATION_PUBLISHER_REVIEWED_COMMIT` to the full revision approved for the
+installed runtime, not the current content commit. The administrator must
+obtain the complete source hash inventory independently from that reviewed
+revision and verify the installer itself before root execution. The installer
+requires that inventory and a root-controlled source bundle. Install into a
+previously unused version path; never replace a different immutable runtime.
+The SSH identity must be a dedicated unprivileged publisher, not an
+administrator account. Installing the runtime does not grant that identity
+access or copy provider credentials to it.
 
 On the trusted VM, the runner sets `TRANSLATION_PROVIDER=codex-cli` without
 forcing a model, then runs the blog sequence:

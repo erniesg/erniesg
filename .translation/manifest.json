@@ -2892,6 +2892,51 @@
         }
       },
       "sourceLocale": "en"
+    },
+    "i-paid-40-for-passport-photos-they-got-rejected": {
+      "sourcePath": "src/content/blog/i-paid-40-for-passport-photos-they-got-rejected/index.mdx",
+      "targets": {
+        "ja": {
+          "path": "src/content/blog/i-paid-40-for-passport-photos-they-got-rejected/ja.mdx",
+          "status": "machine",
+          "sourcePath": "src/content/blog/i-paid-40-for-passport-photos-they-got-rejected/index.mdx",
+          "sourceLocale": "en",
+          "targetLocale": "ja",
+          "sourceSha256": "f22910caad45e5893234a824a198074fbef546c503c702603358874ba0fb48be",
+          "targetSha256": "ceff5280f8a91de2b54dbd0b700e01ac7deabc5189bd38bea52a231b5d986f8d",
+          "lockedRegionSha256": "e5786f2daf23c0cdb84fb8711c34ca073e679cb950b85b72adbeb24d84165b98",
+          "provider": "claude-sonnet",
+          "model": "preexisting-machine-translation",
+          "qualityStatus": "unreviewed"
+        },
+        "ko": {
+          "path": "src/content/blog/i-paid-40-for-passport-photos-they-got-rejected/ko.mdx",
+          "status": "machine",
+          "sourcePath": "src/content/blog/i-paid-40-for-passport-photos-they-got-rejected/index.mdx",
+          "sourceLocale": "en",
+          "targetLocale": "ko",
+          "sourceSha256": "f22910caad45e5893234a824a198074fbef546c503c702603358874ba0fb48be",
+          "targetSha256": "be278f3588ea3dd22147a334daadd88a936b93c9f943b840bd02821e07b11c38",
+          "lockedRegionSha256": "e5786f2daf23c0cdb84fb8711c34ca073e679cb950b85b72adbeb24d84165b98",
+          "provider": "claude-sonnet",
+          "model": "preexisting-machine-translation",
+          "qualityStatus": "unreviewed"
+        },
+        "zh": {
+          "path": "src/content/blog/i-paid-40-for-passport-photos-they-got-rejected/zh.mdx",
+          "status": "machine",
+          "sourcePath": "src/content/blog/i-paid-40-for-passport-photos-they-got-rejected/index.mdx",
+          "sourceLocale": "en",
+          "targetLocale": "zh",
+          "sourceSha256": "f22910caad45e5893234a824a198074fbef546c503c702603358874ba0fb48be",
+          "targetSha256": "d6a11702d5fdf614a6b916492dfc76085db638ede7003232d3228656c53eb3d4",
+          "lockedRegionSha256": "e5786f2daf23c0cdb84fb8711c34ca073e679cb950b85b72adbeb24d84165b98",
+          "provider": "claude-sonnet",
+          "model": "preexisting-machine-translation",
+          "qualityStatus": "unreviewed"
+        }
+      },
+      "sourceLocale": "en"
     }
   }
 }

@@ -23,7 +23,9 @@ Cloudflare configuration, or publisher credentials. The VM runs the reviewed,
 pinned publisher runtime installed under `/opt/erniesg-translation-publisher/`;
 the bridge does not create, copy, or print credentials. Set
 `TRANSLATION_PUBLISHER_REVIEWED_COMMIT` to the full revision approved for the
-installed runtime, not the current content commit. The administrator must
+installed runtime, not the current content commit. The approved commit must be
+available in the local Git object store; the bridge reads its runner files
+from that commit rather than from the content checkout. The administrator must
 obtain the complete source hash inventory independently from that reviewed
 revision and verify the installer itself before root execution. The installer
 requires that inventory and a root-controlled source bundle. Install into a

@@ -8,7 +8,7 @@ import {
   symlink,
   writeFile,
 } from 'node:fs/promises'
-import { execFile as execFileCallback } from 'node:child_process'
+import { execFile as execFileCallback, execFileSync } from 'node:child_process'
 import { promisify } from 'node:util'
 import os from 'node:os'
 import path from 'node:path'
@@ -16,6 +16,7 @@ import {
   applyValidatedPublishArtifacts,
   createPublishStage,
   createTrustedVmPublishScript,
+  reviewedRunnerHashes,
   runTrustedVmPublish,
   trustedRunnerExpectedHashes,
   trustedVmSshInvocation,
@@ -26,7 +27,7 @@ import { sha256 } from './content.mjs'
 import { extractPageCatalog } from './pages.mjs'
 
 const execFile = promisify(execFileCallback)
-const reviewedCommit = 'a'.repeat(40)
+const reviewedCommit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
 
 async function fixture() {
   const root = await mkdtemp(path.join(os.tmpdir(), 'translation-publish-'))
@@ -183,7 +184,10 @@ describe('translation publish bridge', () => {
     expect(() => createTrustedVmPublishScript()).toThrow('approved runner revision')
     const script = createTrustedVmPublishScript(reviewedCommit)
     expect(script).toContain(`verify --expected-hashes "$expected_hashes" --commit '${reviewedCommit}'`)
-    expect(script).toContain(hashes['tools/translation/trusted-runner.py'])
+    const verifier = 'tools/translation/trusted-runner.py'
+    const committedVerifier = execFileSync('git', ['show', `${reviewedCommit}:${verifier}`])
+    expect(reviewedRunnerHashes(reviewedCommit)[verifier]).toBe(sha256(committedVerifier))
+    expect(script).toContain(sha256(committedVerifier))
     expect(script).toContain('for directory in / /opt /opt/erniesg-translation-publisher')
     expect(script.indexOf('/usr/bin/sha256sum --check')).toBeLessThan(script.indexOf('/usr/bin/python3 -I'))
   })

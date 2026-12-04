@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import fs from 'node:fs/promises'
 import fsSync from 'node:fs'
 import { createWriteStream } from 'node:fs'
@@ -517,11 +517,29 @@ export async function validateReturnedPublishArtifacts({ stage, outputRoot }) {
   assertPageCatalogMachineMetadata(inputPages, pages, currentPages)
   return { files: list, hashes: await hashes(outputRoot, list) }
 }
-export function createTrustedVmPublishScript(reviewedCommit) {
+export function reviewedRunnerHashes(reviewedCommit) {
   if (!/^[0-9a-f]{40}$/u.test(reviewedCommit ?? ''))
     throw new Error('Set TRANSLATION_PUBLISHER_REVIEWED_COMMIT to the approved runner revision')
+  const git = (...args) => execFileSync('git', ['--no-replace-objects', ...args])
+  const directory = 'tools/translation'
+  const files = git('ls-tree', '-z', '--name-only', `${reviewedCommit}:${directory}`).toString().split('\0')
+  const inventory = Object.fromEntries(files.filter((name) =>
+    name.endsWith('.mjs') && !name.endsWith('.test.mjs') && !name.endsWith('.node-test.mjs'),
+  ).map((name) => [`${directory}/${name}`, `${directory}/${name}`]))
+  for (const name of ['trusted-runner.py', 'publisher-posix.py']) {
+    inventory[`${directory}/${name}`] = `${directory}/${name}`
+  }
+  for (const name of ['package.json', 'package-lock.json']) {
+    inventory[name] = `${directory}/runner-${name}`
+  }
+  return Object.fromEntries(Object.entries(inventory).map(([installed, source]) =>
+    [installed, hash(git('show', `${reviewedCommit}:${source}`))],
+  ))
+}
+
+export function createTrustedVmPublishScript(reviewedCommit) {
   const runner = VM_RUNNER_ROOT
-  const hashes = trustedRunnerExpectedHashes()
+  const hashes = reviewedRunnerHashes(reviewedCommit)
   const expectedHashes = Buffer.from(JSON.stringify(hashes)).toString('base64')
   const verifierHash = hashes['tools/translation/trusted-runner.py']
   return `set -euo pipefail

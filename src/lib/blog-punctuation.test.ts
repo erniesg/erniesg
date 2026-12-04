@@ -2,6 +2,7 @@ import type { Root } from 'hast'
 import { describe, expect, it } from 'vitest'
 import { localizeBlogPunctuation as localize } from './blog-punctuation'
 import rehypeBlogPunctuation from './rehype-blog-punctuation'
+import rehypeBlockIds, { blockDigest } from './rehype-block-ids'
 
 const examples = [
   ['zh', '标题: 我花了 €40 拍照, 结果被拒了. 真的?! (是的); [附注] "没通过..."', '标题：我花了 €40 拍照，结果被拒了。真的？！（是的）；［附注］“没通过……”'],
@@ -29,7 +30,7 @@ describe('localized blog typography', () => {
     const quote = { type: 'text', value: '中文, English!' } as const
     const caption = { type: 'text', value: '图片 (示例)' } as const
     const lang = { lang: 'en' }
-    const properties = { id: '护照照片-结果', 'data-block-digest': 'original' }
+    const properties = { id: '护照照片-结果', dataBlockDigest: blockDigest(title.value) }
     const linkProps = { href: 'https://example.com/?a=1,b=2' }
     const imageProps = { src: '/pic.png', alt: '护照照片: 示例' }
     const iframeProps = { name: 'alt', value: '操作: 示例' }
@@ -37,8 +38,8 @@ describe('localized blog typography', () => {
       type: 'root',
       children: [
         { type: 'element', tagName: 'h2', properties, children: [title] },
-        { type: 'element', tagName: 'p', children: [
-          { type: 'element', tagName: 'code', children: [code] },
+        { type: 'element', tagName: 'p', properties: {}, children: [
+          { type: 'element', tagName: 'code', properties: {}, children: [code] },
           { type: 'element', tagName: 'a', properties: linkProps, children: [link] },
           { type: 'element', tagName: 'span', properties: lang, children: [quote] },
         ] },
@@ -52,7 +53,7 @@ describe('localized blog typography', () => {
     expect(title.value).toBe('护照照片: 结果?')
     transform(tree, { path: '/example/src/content/blog/post/zh.mdx' })
     expect(title.value).toBe('护照照片：结果？')
-    expect(properties).toEqual({ id: '护照照片-结果', 'data-block-digest': 'original' })
+    expect(properties).toMatchObject({ id: '护照照片-结果', dataBlockDigest: blockDigest('护照照片：结果？') })
     expect(link.value).toBe('链接！')
     expect(linkProps.href).toBe('https://example.com/?a=1,b=2')
     expect(code.value).toBe('函数(foo, 1)')
@@ -60,5 +61,20 @@ describe('localized blog typography', () => {
     expect(imageProps).toEqual({ src: '/pic.png', alt: '护照照片：示例' })
     expect(iframeProps.value).toBe('操作：示例')
     expect(caption.value).toBe('图片（示例）')
+  })
+
+  it('keeps the original block ID but invalidates old offsets for repeated quotes', () => {
+    const text = { type: 'text' as const, value: '中文, 字, A A' }
+    const properties = { id: '', dataBlockDigest: '' }
+    const tree: Root = { type: 'root', children: [{ type: 'element', tagName: 'p', properties, children: [text] }] }
+    rehypeBlockIds()(tree)
+    const originalId = properties.id
+    const originalDigest = properties.dataBlockDigest
+    expect(originalId).not.toBe('')
+    rehypeBlogPunctuation()(tree, { path: '/example/src/content/blog/post/zh.mdx' })
+    expect(text.value).toBe('中文，字，A A')
+    expect(properties.id).toBe(originalId)
+    expect(properties.dataBlockDigest).toBe(blockDigest(text.value))
+    expect(properties.dataBlockDigest).not.toBe(originalDigest)
   })
 })

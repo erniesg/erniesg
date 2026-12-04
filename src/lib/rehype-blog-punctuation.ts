@@ -1,4 +1,5 @@
 import type { Root } from 'hast'
+import rehypeBlockIds from './rehype-block-ids'
 import { blogPunctuationLocale, containsBlogScript, localizeBlogPunctuation } from './blog-punctuation'
 
 // MDX extends HAST with JSX nodes. Only literal text and label attributes are
@@ -61,5 +62,8 @@ export default function rehypeBlogPunctuation() {
     }
 
     visit(tree)
+    // The first pass assigned stable IDs. Refresh digests so Margin does not
+    // reuse old text offsets after punctuation or spacing has changed.
+    rehypeBlockIds()(tree)
   }
 }

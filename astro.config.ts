@@ -230,7 +230,7 @@ export default defineConfig({
             ],
           },
         ],
-        // Preserve existing heading IDs and annotation anchors across typography changes.
+        // Assign stable IDs before typography; the next plugin refreshes text digests.
         rehypeBlockIds,
         rehypeBlogPunctuation,
       ],

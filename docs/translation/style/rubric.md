@@ -4,6 +4,7 @@ Reject a translation when it:
 
 - reads like sentence-by-sentence translation from the source
 - preserves English word order in Chinese, Korean, or Japanese
+- repeatedly uses punctuation or spacing inappropriate for the target locale in reader-facing prose; check titles, descriptions, captions and alt text as well as the body, without flagging punctuation inside code, URLs, numbers, names or original-language excerpts
 - leaves ordinary prose as half-translated technical residue, such as `数据set`, `数据源s`, `データset`, `データソースs`, `데이터 소스s`, or English verbs like `ingest`, `chunk`, `query`, `validate` used as untranslated verbs
 - leaves human-facing quotations, blockquotes, captions, attributions, or accessibility text untranslated without a clear editorial reason
 - over-translates code, product names, URLs, paths, identifiers, fixed HTML values, math, or original-language artifacts deliberately shown for analysis

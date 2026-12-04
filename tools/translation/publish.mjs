@@ -17,6 +17,7 @@ import {
 } from './publisher-transaction.mjs'
 
 export const TRUSTED_VM_ALIAS = 'erniesg-ai-vm'
+const TRUSTED_VM_USER = 'erniesg-translator'
 export const VM_RUNNER_VERSION = 'v1'
 export const VM_RUNNER_ROOT = `/opt/erniesg-translation-publisher/${VM_RUNNER_VERSION}/tools/translation`
 const INPUT_PATTERNS = [
@@ -548,7 +549,9 @@ export PATH
 unset NODE_OPTIONS NODE_PATH PYTHONPATH PYTHONHOME BASH_ENV ENV
 runner="${runner}"
 expected_hashes="${expectedHashes}"
-[ "$(/usr/bin/id -u)" != 0 ] || { echo 'Translation publishing must not run as root' >&2; exit 1; }
+[ "$(/usr/bin/id -u)" != 0 ] && [ "$(/usr/bin/id -un)" = '${TRUSTED_VM_USER}' ] || {
+  echo 'Translation publishing must run as the dedicated publisher account' >&2; exit 1;
+}
 check_runner_path() {
   local component="$1" expected_kind="$2" mode
   [ ! -L "$component" ] || { echo "Untrusted runner link: $component" >&2; exit 1; }
@@ -582,7 +585,8 @@ tar -czf - -C "$workdir/output" .`
 }
 export function trustedVmSshInvocation(reviewedCommit) {
   const code = Buffer.from(createTrustedVmPublishScript(reviewedCommit)).toString('base64')
-  return [TRUSTED_VM_ALIAS, `bash -c "$(printf %s ${code} | base64 --decode)"`]
+  return ['-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-l', TRUSTED_VM_USER, TRUSTED_VM_ALIAS,
+    `bash -c "$(printf %s ${code} | base64 --decode)"`]
 }
 function run(command, args, options) {
   const process = spawn(command, args, options)

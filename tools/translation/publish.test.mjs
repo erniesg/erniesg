@@ -159,9 +159,12 @@ describe('translation publish bridge', () => {
       await writeFile(scriptPath, script)
       await execFile('bash', ['-n', scriptPath])
       const invocation = trustedVmSshInvocation(reviewedCommit)
-      expect(invocation[0]).toBe('erniesg-ai-vm')
-      expect(invocation).toHaveLength(2)
-      expect(invocation[1]).toMatch(/^bash -c /)
+      expect(invocation.slice(0, -1)).toEqual([
+        '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes',
+        '-l', 'erniesg-translator', 'erniesg-ai-vm',
+      ])
+      expect(invocation.at(-1)).toMatch(/^bash -c /)
+      expect(script).toContain('"$(/usr/bin/id -un)" = \'erniesg-translator\'')
       expect(script).toContain('PATH=/usr/bin:/bin')
       expect(script).toContain(
         'unset NODE_OPTIONS NODE_PATH PYTHONPATH PYTHONHOME BASH_ENV ENV',

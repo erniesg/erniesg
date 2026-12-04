@@ -30,9 +30,10 @@ obtain the complete source hash inventory independently from that reviewed
 revision and verify the installer itself before root execution. The installer
 requires that inventory and a root-controlled source bundle. Install into a
 previously unused version path; never replace a different immutable runtime.
-The SSH identity must be a dedicated unprivileged publisher, not an
-administrator account. Installing the runtime does not grant that identity
-access or copy provider credentials to it.
+The bridge requires key-based SSH with a previously verified host key and
+runs as `erniesg-translator`, the dedicated non-admin publisher account.
+Installing the runtime does not grant that identity access or copy provider
+credentials to it.
 
 On the trusted VM, the runner sets `TRANSLATION_PROVIDER=codex-cli` without
 forcing a model, then runs the blog sequence:

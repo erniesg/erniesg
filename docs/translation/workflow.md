@@ -1,8 +1,15 @@
 # Translation publish workflow
 
-`content:publish` is the automatic translation step used at publication time.
-It is not a scheduled job and it does not run a translation provider on a
-developer machine or ordinary CI runner.
+Publishing reviewed repository changes does not run a translation provider.
+The production Worker command audits committed translations, mechanically
+checks them, runs the locale tests, and builds the production site before
+upload. Missing native-review receipts are advisory for that release path.
+Existing merge, production approval, and Cloudflare controls still apply.
+
+`content:publish` is an opt-in editorial workflow to generate, revise, or
+review translations before committing them. It still requires strict native
+review and the trusted VM publisher. It is not a scheduled job and does not
+run a provider on a developer machine or ordinary CI runner.
 
 The command entry point is:
 
@@ -58,3 +65,18 @@ applied.
 For a deterministic build or ordinary CI validation, use the non-mutating
 translation/catalog checks wired by the main build. Those checks do not invoke
 the trusted VM or a provider.
+
+## Blog typography
+
+Use native punctuation in translated titles, descriptions, headings, body copy,
+captions, and labels. The site normalizes common punctuation in rendered blog
+prose and metadata without rewriting translation files or changing their review
+status.
+
+- Chinese: `，。；：？！（）`, `、` for lists, `“…”` for quotes, and `……`
+  for an ellipsis. Do not add spaces around Chinese punctuation.
+- Japanese: `、。`, `「」` (nested `『』`), `（）`, and `：？！` when needed.
+- Korean: use standard half-width `, . : ? ! ( )` with Korean spacing.
+
+Preserve punctuation that belongs to code, URLs, numbers, names, or excerpts
+in the original language.

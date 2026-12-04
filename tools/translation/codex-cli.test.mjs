@@ -161,7 +161,15 @@ describe('publish scripts', () => {
       'tools/translation/run-publish.mjs',
     )
     expect(pkg.scripts['content:publish']).toContain('build:production')
-    expect(pkg.scripts['worker:deploy:production']).toContain('content:publish')
+    expect(pkg.scripts['content:publish']).toContain('translate:check -- --strict-publish')
+    const deploy = pkg.scripts['worker:deploy:production'].split(' && ')
+    expect(deploy.slice(0, -1)).toEqual([
+      'npm run translate:audit',
+      'npm run translate:check',
+      'npm run i18n:check',
+      'npm run build:production',
+    ])
+    expect(deploy.at(-1)).toMatch(/^wrangler deploy --config wrangler\.production\.jsonc\b/u)
     expect(pkg.scripts['build:production']).toContain(
       'tools/translation/pages.mjs apply',
     )

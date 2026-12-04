@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  NOW,
   makeProducerTestKeys,
   producerRecordFixture,
   trustPolicyFixture,
@@ -79,7 +80,7 @@ describe('the durable replay ledger', () => {
       const keys = await makeProducerTestKeys()
       const store = new D1ProducerTrustStore(fixture.database)
       const root = await trustRootFixture(keys)
-      const now = new Date()
+      const now = NOW
 
       // The first record is accepted inside the window.
       const first = await producerRecordFixture({
@@ -173,7 +174,7 @@ describe('the durable replay ledger', () => {
       const keys = await makeProducerTestKeys()
       const store = new D1ProducerTrustStore(fixture.database)
       const root = await trustRootFixture(keys)
-      const now = new Date()
+      const now = NOW
       const policy = await policyFor(keys, now)
 
       // The record that will age out of the window.
@@ -269,7 +270,7 @@ describe('the durable replay ledger', () => {
       const keys = await makeProducerTestKeys()
       const store = new D1ProducerTrustStore(fixture.database)
       const root = await trustRootFixture(keys)
-      const now = new Date()
+      const now = NOW
       const policy = await policyFor(keys, now)
 
       const record = await producerRecordFixture({

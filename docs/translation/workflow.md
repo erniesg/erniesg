@@ -58,3 +58,18 @@ applied.
 For a deterministic build or ordinary CI validation, use the non-mutating
 translation/catalog checks wired by the main build. Those checks do not invoke
 the trusted VM or a provider.
+
+## Blog typography
+
+Use native punctuation in translated titles, descriptions, headings, body copy,
+captions, and labels. The site normalizes common punctuation in rendered blog
+prose and metadata without rewriting translation files or changing their review
+status.
+
+- Chinese: `，。；：？！（）`, `、` for lists, `“…”` for quotes, and `……`
+  for an ellipsis. Do not add spaces around Chinese punctuation.
+- Japanese: `、。`, `「」` (nested `『』`), `（）`, and `：？！` when needed.
+- Korean: use standard half-width `, . : ? ! ( )` with Korean spacing.
+
+Preserve punctuation that belongs to code, URLs, numbers, names, or excerpts
+in the original language.
